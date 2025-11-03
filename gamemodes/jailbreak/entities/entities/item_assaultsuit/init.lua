@@ -1,5 +1,5 @@
 ENT.Type = "point"
-function ENT:Think()
+ENT.Think = function(self)
 	local _list_0 = ents.FindInSphere(self:GetPos(), 16)
 	for _index_0 = 1, #_list_0 do
 		local entity = _list_0[_index_0]

@@ -1,8 +1,8 @@
 ENT.Type = "point"
-function ENT:Initialize()
+ENT.Initialize = function(self)
 	self.Disabled = false
 end
-function ENT:AcceptInput( key, activator, caller, data)
+ENT.AcceptInput = function(self, key, activator, caller, data)
 	if "Disable" == key then
 		self.Disabled = true
 	elseif "Enable" == key then
@@ -15,11 +15,11 @@ do
 	local TF2Team = Jailbreak.TF2Team
 	local tonumber = tonumber
 	local tobool = tobool
-	function ENT:KeyValue( key, value)
+	ENT.KeyValue = function(self, key, value)
 		if "TeamNum" == key then
-			return self:SetTeam(TF2Team(tonumber( value ) or 0))
+			return self:SetTeam(TF2Team(tonumber(value) or 0))
 		elseif "StartDisabled" == key then
-			self.Disabled = tobool( value )
+			self.Disabled = tobool(value)
 		end
 	end
 end

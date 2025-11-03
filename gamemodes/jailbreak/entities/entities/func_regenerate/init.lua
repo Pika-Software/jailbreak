@@ -1,75 +1,75 @@
 ENT.Type = "brush"
-ENT.Sound = Sound( "Regenerate.Touch" )
-function ENT:Initialize()
-	self:SetTrigger( true )
-	self.Players = {}
+ENT.Sound = Sound("Regenerate.Touch")
+ENT.Initialize = function(self)
+	self:SetTrigger(true)
+	self.Players = { }
 end
-function ENT:Regenerate( ply)
+ENT.Regenerate = function(self, ply)
 	ply:Heal()
 	local _list_0 = ply:GetWeapons()
 	for _index_0 = 1, #_list_0 do
 		local weapon = _list_0[_index_0]
 		local clip1Type = weapon:GetPrimaryAmmoType()
 		if clip1Type >= 0 then
-			local amount = ply:GetPickupAmmoCount( clip1Type )
+			local amount = ply:GetPickupAmmoCount(clip1Type)
 			if amount ~= 0 then
 				ply:GiveAmmo(amount, clip1Type, false)
 			end
 		end
 		local clip2Type = weapon:GetSecondaryAmmoType()
 		if clip2Type >= 0 then
-			local amount = ply:GetPickupAmmoCount( clip2Type )
+			local amount = ply:GetPickupAmmoCount(clip2Type)
 			if amount ~= 0 then
 				ply:GiveAmmo(amount, clip2Type, false)
 			end
 		end
 	end
 end
-function ENT:StartTouch( entity)
+ENT.StartTouch = function(self, entity)
 	if entity:IsPlayer() and entity:Alive() then
 		local _obj_0 = self.Players
 		_obj_0[#_obj_0 + 1] = entity
 	end
 end
-function ENT:EndTouch( entity)
+ENT.EndTouch = function(self, entity)
 	if entity:IsPlayer() then
 		return table.RemoveByValue(self.Players, entity)
 	end
 end
-function ENT:AssociatedAction( func)
-	local _list_0 = ents.FindByName( self.AssociatedName )
+ENT.AssociatedAction = function(self, func)
+	local _list_0 = ents.FindByName(self.AssociatedName)
 	for _index_0 = 1, #_list_0 do
 		local entity = _list_0[_index_0]
-		func( entity )
+		func(entity)
 	end
 end
-function ENT:Open()
+ENT.Open = function(self)
 	if self.Opened then
 		return
 	end
 	self.Opened = true
-	return self:AssociatedAction(function( entity )
-		entity:ResetSequence( "open" )
+	return self:AssociatedAction(function(entity)
+		entity:ResetSequence("open")
 		return entity:EmitSound(self.Sound, 150)
 	end)
 end
-function ENT:Close()
+ENT.Close = function(self)
 	if not self.Opened then
 		return
 	end
 	self.Opened = false
-	return self:AssociatedAction(function( entity )
-		return entity:ResetSequence( "close" )
+	return self:AssociatedAction(function(entity)
+		return entity:ResetSequence("close")
 	end)
 end
-function ENT:ToggleOpen()
+ENT.ToggleOpen = function(self)
 	if self.Opened then
 		return self:Close()
 	else
 		return self:Open()
 	end
 end
-function ENT:Think()
+ENT.Think = function(self)
 	if self:IsDisabled() then
 		return
 	end
@@ -80,34 +80,34 @@ function ENT:Think()
 	end
 	for _index_0 = 1, #players do
 		local ply = players[_index_0]
-		self:Regenerate( ply )
+		self:Regenerate(ply)
 	end
 	self:NextThink(CurTime() + 1)
 	self:ToggleOpen()
 	return true
 end
-function ENT:IsDisabled()
+ENT.IsDisabled = function(self)
 	return self.Disabled or false
 end
-function ENT:Disable()
+ENT.Disable = function(self)
 	self.Disabled = true
 end
-function ENT:Enable()
+ENT.Enable = function(self)
 	self.Disabled = false
 end
-function ENT:Toggle()
+ENT.Toggle = function(self)
 	self.Disabled = not self.Disabled
 end
-function ENT:AcceptInput( key, activator, caller, data)
+ENT.AcceptInput = function(self, key, activator, caller, data)
 	local func = self[key]
 	if func then
-		return func( self )
+		return func(self)
 	end
 end
-function ENT:KeyValue( key, value)
+ENT.KeyValue = function(self, key, value)
 	if "associatedmodel" == key then
 		self.AssociatedName = value
 	elseif "StartDisabled" == key then
-		self.Disabled = tobool( value )
+		self.Disabled = tobool(value)
 	end
 end

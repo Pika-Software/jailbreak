@@ -1,5 +1,5 @@
 ENT.Type = "anim"
-function ENT:Think()
+ENT.Think = function(self)
 	self:FrameAdvance()
 	self:NextThink(CurTime() + 0.5)
 	return true

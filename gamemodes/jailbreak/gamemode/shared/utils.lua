@@ -1,32 +1,31 @@
----@class Jailbreak
 local Jailbreak = Jailbreak
-
----@class Player
-local PLAYER = PLAYER
-
----@class Entity
-local ENTITY = ENTITY
-
-local hook_Run, hook_Add = hook.Run, hook.Add
-
-local math_min, math_max = math.min, math.max
-local math_random = math.random
-local math_ceil = math.ceil
-
+local ceil, min, max, random
+do
+	local _obj_0 = math
+	ceil, min, max, random = _obj_0.ceil, _obj_0.min, _obj_0.max, _obj_0.random
+end
 local GetNW2Var, SetNW2Var
 do
 	local _obj_0 = ENTITY
 	GetNW2Var, SetNW2Var = _obj_0.GetNW2Var, _obj_0.SetNW2Var
 end
-
 local GetGlobal2Bool = GetGlobal2Bool
 local GetGlobal2Int = GetGlobal2Int
-
-
+local Alive, Team
+do
+	local _obj_0 = PLAYER
+	Alive, Team = _obj_0.Alive, _obj_0.Team
+end
+local Run, Add
+do
+	local _obj_0 = hook
+	Run, Add = _obj_0.Run, _obj_0.Add
+end
 local Iterator = player.Iterator
 local CurTime = CurTime
 local Simple = timer.Simple
-
+local ENTITY = ENTITY
+local PLAYER = PLAYER
 local lower = string.lower
 local TEAM_SPECTATOR = TEAM_SPECTATOR
 local TEAM_PRISONER = TEAM_PRISONER
@@ -34,494 +33,368 @@ local CHAN_STATIC = CHAN_STATIC
 local TEAM_GUARD = TEAM_GUARD
 local NULL = NULL
 do
-
 	local AllowJoinToGuards, GuardsDiff = Jailbreak.AllowJoinToGuards, Jailbreak.GuardsDiff
 	local Joinable = team.Joinable
-
-	Jailbreak.TeamIsJoinable = function( requestedTeamID )
-		if not Joinable( requestedTeamID ) then
+	Jailbreak.TeamIsJoinable = function(requestedTeamID)
+		if not Joinable(requestedTeamID) then
 			return false
 		end
-
 		local guardCount, prisonerCount = 0, 0
 		for _, ply in Iterator() do
-			local team_id = ply:Team()
-			if team_id == TEAM_GUARD then
+			local teamID = Team(ply)
+			if teamID == TEAM_GUARD then
 				guardCount = guardCount + 1
-			elseif team_id == TEAM_PRISONER then
+			elseif teamID == TEAM_PRISONER then
 				prisonerCount = prisonerCount + 1
 			end
 		end
-
 		if TEAM_PRISONER == requestedTeamID then
 			if prisonerCount == 0 then
 				return true
-			else
-				return guardCount ~= 0
 			end
+			return guardCount ~= 0
 		elseif TEAM_GUARD == requestedTeamID then
 			if not AllowJoinToGuards:GetBool() then
 				return false
 			end
-
 			if guardCount == 0 then
 				return true
 			end
-
 			if prisonerCount == 0 then
 				return false
 			end
-
-			return guardCount < math_ceil( prisonerCount / GuardsDiff:GetInt() )
+			return guardCount < ceil(prisonerCount / GuardsDiff:GetInt())
 		end
-
 		return true
 	end
-
 end
-
----@param weapon Weapon
----@return string
-function Jailbreak.GetWeaponName( weapon )
-	if not (weapon and weapon:IsValid() and weapon:IsWeapon()) then
-		return "#jb.unknown"
-	end
-
-	local name = hook_Run( "LanguageWeaponName", weapon )
-	if name == nil then
-		name = weapon:GetPrintName()
-		if name == "Scripted Weapon" then
-			name = "#" .. weapon:GetClass()
-		end
-	end
-
-	return name
-end
-
-if CLIENT then
-
-	local language_GetPhrase = CLIENT and language.GetPhrase
-
-	function GM:LanguageWeaponName( weapon )
-		local placeholder = "jb." .. weapon:GetClass()
-		if language_GetPhrase( placeholder ) ~= placeholder then
-			return "#" .. placeholder
-		end
-	end
-
-end
-
 do
-
+	local CLIENT = CLIENT
+	local GetPhrase = CLIENT and language.GetPhrase
+	Jailbreak.GetWeaponName = function(weapon)
+		if not (weapon and weapon:IsValid() and weapon:IsWeapon()) then
+			return "#jb.unknown"
+		end
+		if CLIENT then
+			local placeholder = "jb." .. weapon:GetClass()
+			if GetPhrase(placeholder) ~= placeholder then
+				return "#" .. placeholder
+			end
+		end
+		local printName = weapon:GetPrintName()
+		if printName == "Scripted Weapon" then
+			printName = "#" .. weapon:GetClass()
+		end
+		return printName
+	end
+end
+do
 	local gsub = string.gsub
-
-	Jailbreak.FixModelPath = function( modelPath )
-		return gsub( lower( modelPath ), "[\\/]+", "/" )
+	Jailbreak.FixModelPath = function(modelPath)
+		return gsub(lower(modelPath), "[\\/]+", "/")
 	end
-
 end
-
----@param team_id integer | nil
----@param alive_only boolean | nil
----@return integer
-function Jailbreak.GetPlayerCount( team_id, alive_only )
-	local player_count = 0
-
-	if team_id == nil then
-
-		for _, ply in Iterator() do
-			if not alive_only or ply:Alive() == alive_only then
-				player_count = player_count + 1
-			end
+Jailbreak.GetPlayersCount = function(teamID, alive)
+	local count = 0
+	for _, ply in Iterator() do
+		if teamID ~= nil and Team(ply) ~= teamID then
+			goto _continue_0
 		end
-
-	else
-
-		for _, ply in Iterator() do
-			if ply:Team() == team_id and ( not alive_only or ply:Alive() == alive_only ) then
-				player_count = player_count + 1
-			end
+		if alive ~= nil and Alive(ply) ~= alive then
+			goto _continue_0
 		end
-
+		count = count + 1
+		::_continue_0::
 	end
-
-	return player_count
+	return count
 end
-
-function Jailbreak.GetTeamPlayers( alive_only, ... )
-	local teams = { ... }
-
-	for i = 1, #teams, 1 do
-		local team_id = teams[ i ]
-		local player_count = 0
-		local players = {}
-
-		for _, ply in Iterator() do
-			if ply:Team() == team_id and ( not alive_only or ply:Alive() ) then
-				player_count = player_count + 1
-				players[ player_count ] = ply
-			end
-		end
-
-		players[ 0 ] = player_count
-		teams[ i ] = players
-	end
-
-	return teams
-end
-
-function Jailbreak.GetTeamPlayersCount( alive_only, ... )
-	local teams = { ... }
-	local length = 0
-
-	for index, team_id in ipairs( teams ) do
-		length = 0
-
-		for _, ply in Iterator() do
-			if ply:Team() ~= team_id then
-				goto _continue_0
-			end
-
-			if alive_only ~= nil and ply:Alive() ~= alive_only then
-				goto _continue_0
-			end
-
-			length = length + 1
-			::_continue_0::
-		end
-
-		teams[ index ] = length
-	end
-
-	return teams
-end
-
 do
-
-	local function getWarden()
+	local ipairs = ipairs
+	local length = 0
+	Jailbreak.GetTeamPlayers = function(alive, ...)
+		local teams = {
+			...
+		}
+		for index, teamID in ipairs(teams) do
+			length = 0
+			local tbl = { }
+			for _, ply in Iterator() do
+				if Team(ply) ~= teamID then
+					goto _continue_0
+				end
+				if alive ~= nil and Alive(ply) ~= alive then
+					goto _continue_0
+				end
+				length = length + 1
+				tbl[length] = ply
+				::_continue_0::
+			end
+			teams[index] = tbl
+		end
+		return teams
+	end
+	Jailbreak.GetTeamPlayersCount = function(alive, ...)
+		local teams = {
+			...
+		}
+		for index, teamID in ipairs(teams) do
+			length = 0
+			for _, ply in Iterator() do
+				if Team(ply) ~= teamID then
+					goto _continue_0
+				end
+				if alive ~= nil and Alive(ply) ~= alive then
+					goto _continue_0
+				end
+				length = length + 1
+				::_continue_0::
+			end
+			teams[index] = length
+		end
+		return teams
+	end
+end
+do
+	local getWarden
+	getWarden = function()
 		local warden = Jailbreak.Warden
-		if warden and warden:IsValid() and warden:IsWarden() and warden:Alive() then
+		if warden and warden:IsValid() and warden:IsWarden() and Alive(warden) then
 			return warden
 		end
-
 		for _, ply in Iterator() do
 			if ply:IsWarden() then
 				Jailbreak.Warden = ply
 				return ply
 			end
 		end
-
 		return NULL
-
 	end
-
 	Jailbreak.GetWarden = getWarden
-
-	function Jailbreak.HasWarden()
+	Jailbreak.HasWarden = function()
 		local warden = getWarden()
-		return warden:IsValid() and warden:Alive()
+		return warden:IsValid() and Alive(warden)
 	end
-
 end
-
 do
-
 	local ROUND_WAITING_PLAYERS = ROUND_WAITING_PLAYERS
 	local ROUND_PREPARING = ROUND_PREPARING
 	local ROUND_RUNNING = ROUND_RUNNING
 	local ROUND_FINISHED = ROUND_FINISHED
-
-	local function getRoundState()
-		return GetGlobal2Int( "round-state" )
+	local getRoundState
+	getRoundState = function()
+		return GetGlobal2Int("round-state")
 	end
-
 	Jailbreak.GetRoundState = getRoundState
-
-	function Jailbreak.IsWaitingPlayers()
+	Jailbreak.IsWaitingPlayers = function(self)
 		return getRoundState() == ROUND_WAITING_PLAYERS
 	end
-
-	function Jailbreak.IsRoundPreparing()
+	Jailbreak.IsRoundPreparing = function(self)
 		return getRoundState() == ROUND_PREPARING
 	end
-
-	function Jailbreak.IsRoundRunning()
+	Jailbreak.IsRoundRunning = function(self)
 		return getRoundState() == ROUND_RUNNING
 	end
-
-	function Jailbreak.IsRoundFinished()
+	Jailbreak.IsRoundFinished = function(self)
 		return getRoundState() == ROUND_FINISHED
 	end
-
-	function Jailbreak.GameInProgress()
+	Jailbreak.GameInProgress = function(self)
 		local state = getRoundState()
 		return state ~= ROUND_WAITING_PLAYERS and state ~= ROUND_PREPARING
 	end
-
 end
-
 do
-
-	local function getRoundTime()
-		return GetGlobal2Int( "next-round-state" )
+	local getRoundTime
+	getRoundTime = function()
+		return GetGlobal2Int("next-round-state")
 	end
-
 	Jailbreak.GetRoundTime = getRoundTime
-
-	function Jailbreak.GetRemainingTime()
-		return math_max( 0, getRoundTime() - CurTime() )
+	Jailbreak.GetRemainingTime = function(self)
+		return max(0, getRoundTime() - CurTime())
 	end
-
 end
-
-function Jailbreak.GetWinningTeam()
-	return GetGlobal2Int( "winning-team" )
+Jailbreak.GetWinningTeam = function()
+	return GetGlobal2Int("winning-team")
 end
-
-function Jailbreak.IsShockCollarsActive()
-	return GetGlobal2Bool( "shock-collars" )
+Jailbreak.IsShockCollarsActive = function()
+	return GetGlobal2Bool("shock-collars")
 end
-
 do
-
-	local function getWardenCoins()
-		return GetGlobal2Int( "warden-coins" )
+	local getWardenCoins
+	getWardenCoins = function()
+		return GetGlobal2Int("warden-coins")
 	end
-
 	Jailbreak.GetWardenCoins = getWardenCoins
-
-	function Jailbreak.CanWardenAfford( value )
+	Jailbreak.CanWardenAfford = function(value)
 		return getWardenCoins() >= value
 	end
-
 end
-
-function ENTITY:DelayedRemove( delay )
-	if not self:IsValid() then
-		return
-	end
-
-	Simple( delay or 0, function()
+Jailbreak.DelayedRemove = function(self, delay)
+	return Simple(delay or 0, function()
 		if self:IsValid() then
 			return self:Remove()
 		end
-	end )
+	end)
 end
-
-function Jailbreak.TF2Team( team_id )
-	if 2 == team_id then
+Jailbreak.TF2Team = function(teamID)
+	if 2 == teamID then
 		return TEAM_PRISONER
-	elseif 3 == team_id then
+	elseif 3 == teamID then
 		return TEAM_GUARD
-	else
-		return TEAM_SPECTATOR
 	end
+	return TEAM_SPECTATOR
 end
-
 do
-
 	local date = os.date
 	Jailbreak.IsFemalePrison = function()
-		if GetGlobal2Bool( "female-prison" ) then
+		if GetGlobal2Bool("female-prison") then
 			return true
-		else
-			local result = date( "!*t" )
-			return result.month == 3 and result.day == 8
 		end
+		local result = date("!*t")
+		return result.month == 3 and result.day == 8
 	end
-
 end
-
 do
-
 	local AllowCustomPlayerModels, IsFemalePrison = Jailbreak.AllowCustomPlayerModels, Jailbreak.IsFemalePrison
 	local TranslateToPlayerModelName = player_manager.TranslateToPlayerModelName
-
-	function Jailbreak.FormatPlayerModelName( modelName )
+	local isFemalePrison = false
+	Jailbreak.FormatPlayerModelName = function(modelName)
 		if AllowCustomPlayerModels:GetBool() then
 			return modelName
 		end
-
-		local isFemalePrison = IsFemalePrison()
-		local models = Jailbreak.PlayerModels[ TEAM_GUARD ][ isFemalePrison ]
-		if #models == 0 or models[ modelName ] then
-
-			return modelName
-
-		end
-
-		models = Jailbreak.PlayerModels[ TEAM_PRISONER ][ isFemalePrison ]
-
-		if #models == 0 or models[ modelName ] then
+		isFemalePrison = IsFemalePrison()
+		local models = Jailbreak.PlayerModels[TEAM_GUARD][isFemalePrison]
+		if #models == 0 or models[modelName] then
 			return modelName
 		end
-
-		return TranslateToPlayerModelName( models[ math_random( 1, #models ) ] )
+		models = Jailbreak.PlayerModels[TEAM_PRISONER][isFemalePrison]
+		if #models == 0 or models[modelName] then
+			return modelName
+		end
+		return TranslateToPlayerModelName(models[random(1, #models)])
 	end
-
 end
-
-function PLAYER:IsDeveloper()
-	return GetNW2Var( self, "is-developer", false )
+PLAYER.IsDeveloper = function(self)
+	return GetNW2Var(self, "is-developer", false)
 end
-
-function PLAYER:UsingSecurityRadio()
-	return GetNW2Var( self, "using-security-radio", false )
+PLAYER.UsingSecurityRadio = function(self)
+	return GetNW2Var(self, "using-security-radio", false)
 end
-
-function ENTITY:IsPlayerRagdoll()
-	return GetNW2Var( self, "is-player-ragdoll", false )
+ENTITY.IsPlayerRagdoll = function(self)
+	return GetNW2Var(self, "is-player-ragdoll", false)
 end
-
-function ENTITY:GetRagdollOwner()
-	return GetNW2Var( self, "ragdoll-owner", NULL )
+ENTITY.GetRagdollOwner = function(self)
+	return GetNW2Var(self, "ragdoll-owner", NULL)
 end
-
-function ENTITY:GetRagdollOwnerNickname()
-	local value = GetNW2Var( self, "owner-nickname" )
-	if value then
-		return value
-	else
+ENTITY.GetRagdollOwnerNickname = function(self)
+	local value = GetNW2Var(self, "owner-nickname")
+	if not value then
 		return "#jb.player.unknown"
 	end
+	return value
 end
-
 do
-
 	local EffectData = EffectData
 	local Effect = util.Effect
-
-	function ENTITY:DoElectricSparks( origin, pitch, noSound )
-		if origin == nil then
-			local bone_id = self:LookupBone( "ValveBiped.Bip01_Head1" )
-			if bone_id and bone_id >= 0 then
-				origin = self:GetBonePosition( bone_id )
+	ENTITY.DoElectricSparks = function(self, origin, pitch, noSound)
+		if not origin then
+			local bone = self:LookupBone("ValveBiped.Bip01_Head1")
+			if bone and bone >= 0 then
+				origin = self:GetBonePosition(bone)
 			end
-
-			if origin == nil then
+			if not origin then
 				origin = self:EyePos()
 			end
 		end
-
 		local fx = EffectData()
-		fx:SetScale( 0.5 )
-		fx:SetOrigin( origin )
-		fx:SetMagnitude( math_random( 3, 5 ) )
-		fx:SetRadius( math_random( 1, 5 ) )
-		Effect( "ElectricSpark", fx )
-
+		fx:SetScale(0.5)
+		fx:SetOrigin(origin)
+		fx:SetMagnitude(random(3, 5))
+		fx:SetRadius(random(1, 5))
+		Effect("ElectricSpark", fx)
 		if noSound ~= true then
-			return self:EmitSound( "Jailbreak.ElectricSpark", math_random( 50, 90 ), pitch or math_random( 80, 120 ), 1, CHAN_STATIC, 0, 1 )
+			return self:EmitSound("Jailbreak.ElectricSpark", random(50, 90), pitch or random(80, 120), 1, CHAN_STATIC, 0, 1)
 		end
 	end
-
 end
-
 do
-
 	local DefaultPlayerColor = Jailbreak.DefaultPlayerColor
-
-	local function getPlayerColor( self )
+	local getPlayerColor
+	getPlayerColor = function(self)
 		return self.m_vPlayerColor or DefaultPlayerColor
 	end
-
 	ENTITY.GetPlayerColor, PLAYER.GetPlayerColor = getPlayerColor, getPlayerColor
-
 end
-
 do
-
 	local isvector = isvector
-
-	hook_Add( "EntityNetworkedVarChanged", "Jailbreak::PlayerColor", function( self, key, _, value )
-		if key == "player-color" and isvector( value ) then
+	Add("EntityNetworkedVarChanged", "Jailbreak::PlayerColor", function(self, key, _, value)
+		if key == "player-color" and isvector(value) then
 			self.m_vPlayerColor = value
-			hook_Run( "PlayerColorChanged", self, value )
+			Run("PlayerColorChanged", self, value)
 			return
 		end
-	end )
-
+	end)
 end
-
 do
-
 	local Call = hook.Call
-
 	do
-
-		local ClearMovement, ClearButtons = CUSERCMD.ClearMovement, CUSERCMD.ClearButtons
-
-		hook_Add( "StartCommand", "Jailbreak::MovementBlocking", function( self, cmd )
-			if Call( "AllowPlayerMove", nil, self ) == false then
-				ClearMovement( cmd )
-				ClearButtons( cmd )
+		local ClearMovement, ClearButtons
+		do
+			local _obj_0 = CUSERCMD
+			ClearMovement, ClearButtons = _obj_0.ClearMovement, _obj_0.ClearButtons
+		end
+		Add("StartCommand", "Jailbreak::MovementBlocking", function(self, cmd)
+			if Call("AllowPlayerMove", nil, self) == false then
+				ClearMovement(cmd)
+				return ClearButtons(cmd)
 			end
-		end )
-
+		end)
 	end
-
 	do
-
 		local GetVelocity, SetVelocity
 		do
 			local _obj_0 = CMOVEDATA
 			GetVelocity, SetVelocity = _obj_0.GetVelocity, _obj_0.SetVelocity
 		end
-
 		local FrameTime = FrameTime
 		local Lerp = Lerp
-
-		function GM:Move( ply, mv )
-			if Call( "AllowPlayerMove", nil, ply ) == false then
-				local velocity, frameTime = GetVelocity( mv ), FrameTime()
-				velocity[ 1 ] = Lerp( frameTime, velocity[ 1 ], 0 )
-				velocity[ 2 ] = Lerp( frameTime, velocity[ 2 ], 0 )
-				SetVelocity( mv, velocity )
+		local velocity, frameTime = Vector(), 0
+		GM.Move = function(self, ply, mv)
+			if Call("AllowPlayerMove", nil, ply) == false then
+				velocity, frameTime = GetVelocity(mv), FrameTime()
+				velocity[1] = Lerp(frameTime, velocity[1], 0)
+				velocity[2] = Lerp(frameTime, velocity[2], 0)
+				return SetVelocity(mv, velocity)
 			end
 		end
-
 	end
-
 end
-
 do
-
 	local ToColor = VECTOR.ToColor
-
-	local defaultColor = ToColor( Jailbreak.DefaultPlayerColor )
-
-	hook_Add( "PlayerColorChanged", "Jailbreak::PlayerColor", function( self, vector )
-		self.m_cPlayerColor = ToColor( vector )
-	end )
-
-	function ENTITY:GetModelColor()
+	local defaultColor = ToColor(Jailbreak.DefaultPlayerColor)
+	Add("PlayerColorChanged", "Jailbreak::PlayerColor", function(self, vector)
+		self.m_cPlayerColor = ToColor(vector)
+	end)
+	ENTITY.GetModelColor = function(self)
 		if self:IsValid() then
 			return self.m_cPlayerColor or defaultColor
 		end
-
 		return defaultColor
 	end
-
-	function ENTITY:GetModelColorUnpacked()
+	ENTITY.GetModelColorUnpacked = function(self)
 		if self:IsValid() then
 			local color = self.m_cPlayerColor or defaultColor
 			return color.r, color.g, color.b
 		end
-
 		return defaultColor.r, defaultColor.g, defaultColor.b
 	end
-
 end
-
-local function setPlayerColor( self, vector )
-	return SetNW2Var( self, "player-color", vector )
+local setPlayerColor
+setPlayerColor = function(self, vector)
+	return SetNW2Var(self, "player-color", vector)
 end
-
 ENTITY.SetPlayerColor, PLAYER.SetPlayerColor = setPlayerColor, setPlayerColor
-
 do
-
-	local classNames = list.GetForEdit( "prop-classnames" )
+	local classNames = list.GetForEdit("prop-classnames")
 	classNames.prop_physics_multiplayer = true
 	classNames.prop_physics_override = true
 	classNames.prop_dynamic_override = true
@@ -530,434 +403,329 @@ do
 	classNames.prop_physics = true
 	classNames.prop_detail = true
 	classNames.prop_static = true
-
-	function Jailbreak.IsProp( className )
-		return classNames[ className ] ~= nil
+	Jailbreak.IsProp = function(className)
+		return classNames[className] ~= nil
 	end
-
 	local GetClass = ENTITY.GetClass
-
-	function ENTITY:IsProp()
-		return classNames[ GetClass( self ) ] ~= nil
+	ENTITY.IsProp = function(self)
+		return classNames[GetClass(self)] ~= nil
 	end
-
-	function ENTITY:IsFemaleModel()
-		local teamModels = Jailbreak.PlayerModels[ self:Team() ]
+	local GetModel = ENTITY.GetModel
+	ENTITY.IsFemaleModel = function(self)
+		local teamModels = Jailbreak.PlayerModels[self:Team()]
 		if not teamModels then
 			return false
 		end
-
-		local model_path = self:GetModel()
-		if model_path == nil then
-			return false
-		end
-
-		model_path = lower( model_path )
-
-		local model_list = teamModels[ true ]
-		for i = 1, #model_list do
-			if model_list[ i ] == model_path then
+		local model = lower(GetModel(self))
+		local _list_0 = teamModels[true]
+		for _index_0 = 1, #_list_0 do
+			local modelPath = _list_0[_index_0]
+			if modelPath == model then
 				return true
 			end
 		end
-
 		return false
 	end
-
 	local paintCans = {
-		[ "models/props_junk/metal_paintcan001a.mdl" ] = true,
-		[ "models/props_junk/metal_paintcan001b.mdl" ] = true
+		["models/props_junk/metal_paintcan001a.mdl"] = true,
+		["models/props_junk/metal_paintcan001b.mdl"] = true
 	}
-
-	function ENTITY:IsPaintCan()
-		return classNames[ GetClass( self ) ] ~= nil and paintCans[ self:GetModel() ] ~= nil
+	ENTITY.IsPaintCan = function(self)
+		return classNames[GetClass(self)] ~= nil and paintCans[GetModel(self)] ~= nil
 	end
-
 end
-
-function ENTITY:IsButton()
-	return GetNW2Var( self, "is-button", false )
+ENTITY.IsButton = function(self)
+	return GetNW2Var(self, "is-button", false)
 end
-
-function ENTITY:IsFood()
-	return GetNW2Var( self, "is-food", false )
+ENTITY.IsFood = function(self)
+	return GetNW2Var(self, "is-food", false)
 end
-
-function ENTITY:Team()
-	return GetNW2Var( self, "player-team", TEAM_SPECTATOR )
+ENTITY.Team = function(self)
+	return GetNW2Var(self, "player-team", TEAM_SPECTATOR)
 end
-
-function ENTITY:Alive()
-	return GetNW2Var( self, "alive", false ) and self:Health() >= 1
+ENTITY.Alive = function(self)
+	return GetNW2Var(self, "alive", false) and self:Health() >= 1
 end
-
 do
-
-	local DefaultColor = Color( 255, 255, 100, 255 )
+	local DefaultColor = Color(255, 255, 100, 255)
 	local TeamInfo = team.GetAllTeams()
-	local function getTeamColor( team_id )
-		local teamInfo = TeamInfo[ team_id ]
-		if teamInfo == nil then
-			return DefaultColor
-		else
+	local getTeamColor
+	getTeamColor = function(teamID)
+		local teamInfo = TeamInfo[teamID]
+		if teamInfo ~= nil then
 			return teamInfo.Color
 		end
+		return DefaultColor
 	end
-
 	Jailbreak.GetTeamColor = getTeamColor
-
-	local function getTeamColorUpacked( team_id )
-		local color = getTeamColor( team_id )
+	local getTeamColorUpacked
+	getTeamColorUpacked = function(teamID)
+		local color = getTeamColor(teamID)
 		return color.r, color.g, color.b, color.a
 	end
-
 	Jailbreak.GetTeamColorUpacked = getTeamColorUpacked
-
-	function PLAYER:GetTeamColor()
-		return getTeamColor( self:Team() )
+	PLAYER.GetTeamColor = function(self)
+		return getTeamColor(Team(self))
 	end
-
-	function PLAYER:GetTeamColorUpacked()
-		return getTeamColorUpacked( self:Team() )
+	PLAYER.GetTeamColorUpacked = function(self)
+		return getTeamColorUpacked(Team(self))
 	end
-
 end
-
-function PLAYER:IsFullyConnected()
-	return GetNW2Var( self, "fully-connected", false )
+PLAYER.IsFullyConnected = function(self)
+	return GetNW2Var(self, "fully-connected", false)
 end
-
-function PLAYER:IsFlightAllowed()
-	return GetNW2Var( self, "flight-allowed", false )
+PLAYER.IsFlightAllowed = function(self)
+	return GetNW2Var(self, "flight-allowed", false)
 end
-
-function PLAYER:GetWeaponsInSlot( slot_id )
-	local weapon_entities = self:GetWeapons()
-	local weapons, weapon_count = {}, 0
-
-	for i = 1, #weapon_entities, 1 do
-		local weapon = weapon_entities[ i ]
-		if weapon:GetSlot() == slot_id then
-			weapon_count = weapon_count + 1
-			weapons[ weapon_count ] = weapon
+do
+	local length = 0
+	PLAYER.GetWeaponsInSlot = function(self, slot)
+		local weapons = { }
+		length = 0
+		local _list_0 = self:GetWeapons()
+		for _index_0 = 1, #_list_0 do
+			local weapon = _list_0[_index_0]
+			if weapon:GetSlot() == slot then
+				length = length + 1
+				weapons[length] = weapon
+			end
 		end
+		return weapons, length
 	end
-
-	return weapons, weapon_count
 end
-
-function PLAYER:HasWeaponsInSlot( slot_id )
-	local weapon_entities = self:GetWeapons()
-	for i = 1, #weapon_entities, 1 do
-		if weapon_entities[ i ]:GetSlot() == slot_id then
+PLAYER.HasWeaponsInSlot = function(self, slot)
+	local _list_0 = self:GetWeapons()
+	for _index_0 = 1, #_list_0 do
+		local weapon = _list_0[_index_0]
+		if weapon:GetSlot() == slot then
 			return true
 		end
 	end
-
 	return false
 end
-
-function PLAYER:GetCountWeaponsInSlot( slot_id )
-	local weapon_entities = self:GetWeapons()
-	local weapon_count = 0
-
-	for i = 1, #weapon_entities, 1 do
-		if weapon_entities[ i ]:GetSlot() == slot_id then
-			weapon_count = weapon_count + 1
-		end
-	end
-
-	return weapon_count
-end
-
-function PLAYER:GetRagdollEntity()
-	return GetNW2Var( self, "player-ragdoll", NULL )
-end
-
 do
-
-	local entities_FindByClass = ents.FindByClass
-
-	function PLAYER:FindRagdollEntity()
-		local ragdoll_entity = GetNW2Var( self, "player-ragdoll" )
-		if ragdoll_entity and ragdoll_entity:IsValid() then
-			return ragdoll_entity
+	local count = 0
+	PLAYER.GetCountWeaponsInSlot = function(self, slot)
+		count = 0
+		local _list_0 = self:GetWeapons()
+		for _index_0 = 1, #_list_0 do
+			local weapon = _list_0[_index_0]
+			if weapon:GetSlot() == slot then
+				count = count + 1
+			end
 		end
-
+		return count
+	end
+end
+PLAYER.GetRagdollEntity = function(self)
+	return GetNW2Var(self, "player-ragdoll", NULL)
+end
+do
+	local FindByClass = ents.FindByClass
+	PLAYER.FindRagdollEntity = function(self)
+		local ragdoll = GetNW2Var(self, "player-ragdoll")
+		if ragdoll and ragdoll:IsValid() then
+			return ragdoll
+		end
 		local isBot = self:IsBot()
 		local sid64 = isBot and self:Nick() or self:SteamID64()
-
-		local ragdoll_entities = entities_FindByClass( "prop_ragdoll" )
-		for _index_0 = 1, #ragdoll_entities do
-			local entity = ragdoll_entities[ _index_0 ]
-			if entity:IsPlayerRagdoll() and GetNW2Var( entity, isBot and "owner-nickname" or "owner-steamid64" ) == sid64 then
-				SetNW2Var( self, "player-ragdoll", entity )
+		local _list_0 = FindByClass("prop_ragdoll")
+		for _index_0 = 1, #_list_0 do
+			local entity = _list_0[_index_0]
+			if entity:IsPlayerRagdoll() and GetNW2Var(entity, isBot and "owner-nickname" or "owner-steamid64") == sid64 then
+				SetNW2Var(self, "player-ragdoll", entity)
 				return entity
 			end
 		end
-
-		local _list_1 = entities_FindByClass( "prop_physics" )
+		local _list_1 = FindByClass("prop_physics")
 		for _index_0 = 1, #_list_1 do
-			local entity = _list_1[ _index_0 ]
-			if entity:IsPlayerRagdoll() and GetNW2Var( entity, isBot and "owner-nickname" or "owner-steamid64" ) == sid64 then
-				SetNW2Var( self, "player-ragdoll", entity )
+			local entity = _list_1[_index_0]
+			if entity:IsPlayerRagdoll() and GetNW2Var(entity, isBot and "owner-nickname" or "owner-steamid64") == sid64 then
+				SetNW2Var(self, "player-ragdoll", entity)
 				return entity
 			end
 		end
-
 		return NULL
 	end
-
 end
-
-function ENTITY:IsGuard()
-	return self:Team() == TEAM_GUARD
+PLAYER.IsGuard = function(self)
+	return Team(self) == TEAM_GUARD
 end
-
-function ENTITY:IsPrisoner()
-	return self:Team() == TEAM_PRISONER
+PLAYER.IsPrisoner = function(self)
+	return Team(self) == TEAM_PRISONER
 end
-
-function ENTITY:IsWarden()
-	return GetNW2Var( self, "is-warden", false )
+PLAYER.IsWarden = function(self)
+	return GetNW2Var(self, "is-warden", false)
 end
-
 do
-
-	local function hasShockCollar( self )
-		return GetNW2Var( self, "shock-collar", false )
+	local hasShockCollar
+	hasShockCollar = function(self)
+		return GetNW2Var(self, "shock-collar", false)
 	end
-
 	PLAYER.HasShockCollar = hasShockCollar
-
-	function PLAYER:ShockCollarIsEnabled()
-		return hasShockCollar( self ) and GetNW2Var( self, "shock-collar-enabled", false )
+	PLAYER.ShockCollarIsEnabled = function(self)
+		return hasShockCollar(self) and GetNW2Var(self, "shock-collar-enabled", false)
 	end
-
 end
-
-function PLAYER:HasSecurityKeys()
-	return GetNW2Var( self, "security-keys", false )
+PLAYER.HasSecurityKeys = function(self)
+	return GetNW2Var(self, "security-keys", false)
 end
-
-function PLAYER:HasSecurityRadio()
-	return GetNW2Var( self, "security-radio", false )
+PLAYER.HasSecurityRadio = function(self)
+	return GetNW2Var(self, "security-radio", false)
 end
-
 do
-
-	local entities_FindInSphere = ents.FindInSphere
-
-	---@param distance number
-	---@param ignore_team boolean?
-	---@param ignore_self boolean?
-	function PLAYER:GetNearPlayers( distance, ignore_team, ignore_self, ignore_dead )
-		---@type integer | nil
-		local team_id
-
-		if not ignore_team then
-			team_id = self:Team()
+	local FindInSphere = ents.FindInSphere
+	PLAYER.GetNearPlayers = function(self, distance, isTeam, noSpeaker)
+		local teamID = false
+		if isTeam then
+			teamID = Team(self)
 		end
-
-		local entities = entities_FindInSphere( self:EyePos(), distance )
-		local players, player_count = {}, 0
-
-		for i = 1, #entities do
-			local ply = entities[ i ]
-			if ply:IsPlayer() and ( not ignore_team or team_id == ply:Team() ) and ( not ignore_self or ply ~= self ) and not ( ignore_dead or ply:Alive() ) then
-				player_count = player_count + 1
-				players[ player_count ] = ply
+		local players = { }
+		local _list_0 = FindInSphere(self:EyePos(), distance)
+		for _index_0 = 1, #_list_0 do
+			local ply = _list_0[_index_0]
+			if not ply:IsPlayer() then
+				goto _continue_0
 			end
+			if noSpeaker and ply == self then
+				goto _continue_0
+			end
+			if isTeam and Team(ply) ~= teamID then
+				goto _continue_0
+			end
+			players[#players + 1] = ply
+			::_continue_0::
 		end
-
-		return players, player_count
-
+		return players
 	end
-
 end
 do
-
 	local KeyDown = PLAYER.KeyDown
 	local IN_USE = IN_USE
-	function PLAYER:GetUsedEntity()
-
-		if KeyDown( self, IN_USE ) then
-
+	PLAYER.GetUsedEntity = function(self)
+		if KeyDown(self, IN_USE) then
 			return self:GetUseEntity()
-
 		end
-
 		return NULL
-
 	end
-
-	function PLAYER:IsUsingEntity()
-
-		if KeyDown( self, IN_USE ) then
-
+	PLAYER.IsUsingEntity = function(self)
+		if KeyDown(self, IN_USE) then
 			local entity = self:GetUseEntity()
 			return entity ~= NULL and entity:IsValid()
-
 		end
-
 		return false
-
 	end
-
-	function PLAYER:IsHoldingEntity()
-
-		return GetNW2Var( self, "holding-entity", NULL ):IsValid()
-
+	PLAYER.IsHoldingEntity = function(self)
+		return GetNW2Var(self, "holding-entity", NULL):IsValid()
 	end
-
-	function PLAYER:GetHoldingEntity()
-
-		return GetNW2Var( self, "holding-entity", NULL )
-
+	PLAYER.GetHoldingEntity = function(self)
+		return GetNW2Var(self, "holding-entity", NULL)
 	end
-
-	function PLAYER:GetUseTime()
-
-		if not KeyDown( self, IN_USE ) then
-
+	PLAYER.GetUseTime = function(self)
+		if not KeyDown(self, IN_USE) then
 			return 0
-
 		end
-
-		local startUseTime = GetNW2Var( self, "start-use-time" )
+		local startUseTime = GetNW2Var(self, "start-use-time")
 		if not startUseTime then
-
 			return 0
-
 		end
-
 		return CurTime() - startUseTime
-
 	end
-
 end
 do
-
-	local game_GetAmmoMax = game.GetAmmoMax
-
-	local function getAmmoMax( ammoType )
-		return math_min( math_max( game_GetAmmoMax( ammoType ), 0 ), 256 )
-	end
-
-	Jailbreak.GetAmmoMax = getAmmoMax
-
 	local GetAmmoCount = PLAYER.GetAmmoCount
-
-	function PLAYER:GetPickupAmmoCount( ammoType )
-		return math_max( 0, getAmmoMax( ammoType ) - GetAmmoCount( self, ammoType ) )
-	end
-
-end
-
-function PLAYER:IsSpawning()
-	return self:Alive() and GetNW2Var( self, "is-spawning", false )
-end
-
-function PLAYER:IsEscaped()
-	return GetNW2Var( self, "escaped", false )
-end
-
-function PLAYER:IsLoseConsciousness()
-	return GetNW2Var( self, "lost-consciousness", false )
-end
-
-do
-
-	local jb_buy_zones = GetConVar( "jb_buy_zones" )
-
-	function PLAYER:IsInBuyZone()
-		return not jb_buy_zones:GetBool() or GetNW2Var( self, "in-buy-zone", false )
-	end
-
-end
-
-do
-
-	local MOVETYPE_NOCLIP = MOVETYPE_NOCLIP
-
-	do
-
-		local entity_GetMoveType = ENTITY.GetMoveType
-
-		function PLAYER:InNoclip()
-			return entity_GetMoveType( self ) == MOVETYPE_NOCLIP
+	local GetAmmoMax = game.GetAmmoMax
+	local count = 0
+	local getAmmoMax
+	getAmmoMax = function(ammoType)
+		count = GetAmmoMax(ammoType)
+		if count < 0 or count > 256 then
+			return 256
 		end
-
+		return count
 	end
-
-	function PLAYER:SetNoclip( desired_state, force )
-		if desired_state == self:InNoclip() then
+	Jailbreak.GetAmmoMax = getAmmoMax
+	PLAYER.GetPickupAmmoCount = function(self, ammoType)
+		count = getAmmoMax(ammoType) - GetAmmoCount(self, ammoType)
+		if count < 0 then
+			return 0
+		end
+		return count
+	end
+end
+PLAYER.IsSpawning = function(self)
+	return Alive(self) and GetNW2Var(self, "is-spawning", false)
+end
+PLAYER.IsEscaped = function(self)
+	return GetNW2Var(self, "escaped", false)
+end
+PLAYER.IsLoseConsciousness = function(self)
+	return GetNW2Var(self, "lost-consciousness", false)
+end
+do
+	local BuyZones = Jailbreak.BuyZones
+	PLAYER.IsInBuyZone = function(self)
+		return not BuyZones:GetBool() or GetNW2Var(self, "in-buy-zone", false)
+	end
+end
+do
+	local MOVETYPE_NOCLIP = MOVETYPE_NOCLIP
+	local GetMoveType = ENTITY.GetMoveType
+	PLAYER.InNoclip = function(self)
+		return GetMoveType(self) == MOVETYPE_NOCLIP
+	end
+	PLAYER.SetNoclip = function(self, desiredState, force)
+		if desiredState == self:InNoclip() then
 			return true
 		end
-
-		if not force and hook_Run( "PlayerNoClip", self, desired_state ) == false then
+		if not force and Run("PlayerNoClip", self, desiredState) == false then
 			return false
 		end
-
-		self:SetMoveType( desired_state and MOVETYPE_NOCLIP or MOVETYPE_WALK )
+		self:SetMoveType(desiredState and MOVETYPE_NOCLIP or MOVETYPE_WALK)
 		return true
 	end
-
 end
-
 do
-
-	local sounds = {}
+	local sounds = { }
 	for number = 1, 6 do
-		sounds[ number ] = "ambient/energy/spark" .. number .. ".wav"
+		sounds[number] = "ambient/energy/spark" .. number .. ".wav"
 	end
-
-	sound.Add( {
+	sound.Add({
 		name = "Jailbreak.ElectricSpark",
 		channel = CHAN_WEAPON,
 		level = SNDLVL_70dB,
 		sound = sounds,
 		pitch = 100,
 		volume = 1
-	} )
-
+	})
 end
-
 do
-
-	local sounds = {}
+	local sounds = { }
 	for number = 1, 6 do
-		sounds[ number ] = "vo/npc/male01/pain0" .. number .. ".wav"
+		sounds[number] = "vo/npc/male01/pain0" .. number .. ".wav"
 	end
-
-	sound.Add( {
+	sound.Add({
 		name = "Jailbreak.Male.Pain",
 		channel = CHAN_STATIC,
 		level = SNDLVL_TALKING,
 		sound = sounds,
 		pitch = 100,
 		volume = 1
-	} )
-
+	})
 end
-
 do
-
-	local sounds = {}
+	local sounds = { }
 	for number = 1, 6 do
-		sounds[ number ] = "vo/npc/female01/pain0" .. number .. ".wav"
+		sounds[number] = "vo/npc/female01/pain0" .. number .. ".wav"
 	end
-
-	sound.Add( {
+	sound.Add({
 		name = "Jailbreak.Female.Pain",
 		channel = CHAN_STATIC,
 		level = SNDLVL_TALKING,
 		sound = sounds,
 		pitch = 100,
 		volume = 1
-	} )
-
+	})
 end
-
-hook.Remove( "PostDrawEffects", "RenderWidgets" )
-hook.Remove( "PlayerTick", "TickWidgets" )
+hook.Remove("PostDrawEffects", "RenderWidgets")
+return hook.Remove("PlayerTick", "TickWidgets")

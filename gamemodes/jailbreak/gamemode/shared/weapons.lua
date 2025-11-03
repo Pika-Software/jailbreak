@@ -1,14 +1,12 @@
 local avaliableWeapons = Jailbreak.AvaliableWeapons
-if not istable( avaliableWeapons ) then
-	avaliableWeapons = {}
+if not istable(avaliableWeapons) then
+	avaliableWeapons = { }
 	Jailbreak.AvaliableWeapons = avaliableWeapons
 end
-
 local WeaponHandler = WeaponHandler
 if not WeaponHandler then
 	return
 end
-
 local Vector, Angle = Vector, Angle
 local altrenativeWeapons = {
 	Classes = {
@@ -25,6 +23,7 @@ local altrenativeWeapons = {
 			"arccw_ur_ak",
 			"arccw_ak47",
 			"m9k_ak74",
+			"weapon_ff_akm",
 			"weapon_ar2"
 		},
 		weapon_aug = {
@@ -34,6 +33,7 @@ local altrenativeWeapons = {
 			"arccw_ud_mini14",
 			"arccw_augpara",
 			"9k_auga3",
+			"weapon_ff_aug_a1",
 			"weapon_ar2"
 		},
 		weapon_awp = {
@@ -43,6 +43,7 @@ local altrenativeWeapons = {
 			"arccw_ur_aw",
 			"arccw_awm",
 			"m9k_m98b",
+			"weapon_ff_aug_a1",
 			"weapon_crossbow"
 		},
 		weapon_deagle = {
@@ -52,6 +53,7 @@ local altrenativeWeapons = {
 			"arccw_ur_deagle",
 			"arccw_deagle357",
 			"m9k_deagle",
+			"weapon_ff_deagle",
 			"weapon_357"
 		},
 		weapon_elite = {
@@ -61,6 +63,7 @@ local altrenativeWeapons = {
 			"arccw_ud_glock",
 			"arccw_makarov",
 			"m9k_hk45",
+			"weapon_ff_dual_beretta_92s",
 			"weapon_pistol"
 		},
 		weapon_famas = {
@@ -70,6 +73,7 @@ local altrenativeWeapons = {
 			"arccw_ur_db",
 			"arccw_famas",
 			"m9k_famas",
+			"weapon_ff_famas",
 			"weapon_ar2"
 		},
 		weapon_fiveseven = {
@@ -79,6 +83,7 @@ local altrenativeWeapons = {
 			"arccw_ur_m1911",
 			"arccw_fiveseven",
 			"m9k_m92beretta",
+			"weapon_ff_fiveseven",
 			"weapon_pistol"
 		},
 		weapon_g3sg1 = {
@@ -88,6 +93,7 @@ local altrenativeWeapons = {
 			"arccw_ur_g3",
 			"arccw_g3a3",
 			"m9k_dragunov",
+			"weapon_ff_aug_a1",
 			"weapon_crossbow"
 		},
 		weapon_galil = {
@@ -97,6 +103,7 @@ local altrenativeWeapons = {
 			"arccw_ur_spas12",
 			"arccw_galil556",
 			"m9k_winchester73",
+			"weapon_ff_galil_ar",
 			"weapon_ar2"
 		},
 		weapon_glock = {
@@ -106,6 +113,7 @@ local altrenativeWeapons = {
 			"arccw_ud_glock",
 			"arccw_g18",
 			"m9k_glock",
+			"weapon_ff_glock18",
 			"weapon_pistol"
 		},
 		weapon_m249 = {
@@ -115,6 +123,7 @@ local altrenativeWeapons = {
 			"arccw_ud_m16",
 			"arccw_minimi",
 			"m9k_pkm",
+			"weapon_ff_m249",
 			"weapon_ar2"
 		},
 		weapon_m3 = {
@@ -124,6 +133,7 @@ local altrenativeWeapons = {
 			"arccw_ud_870",
 			"arccw_shorty",
 			"m9k_ithacam37",
+			"weapon_ff_m3super90",
 			"weapon_shotgun"
 		},
 		weapon_m4a1 = {
@@ -133,6 +143,7 @@ local altrenativeWeapons = {
 			"arccw_ud_m16",
 			"arccw_m4a1",
 			"m9k_m4a1",
+			"weapon_ff_m4a1",
 			"weapon_ar2"
 		},
 		weapon_mac10 = {
@@ -142,6 +153,7 @@ local altrenativeWeapons = {
 			"arccw_ud_uzi",
 			"arccw_mac11",
 			"m9k_uzi",
+			"weapon_ff_mac10",
 			"weapon_smg1"
 		},
 		weapon_mp5navy = {
@@ -151,6 +163,7 @@ local altrenativeWeapons = {
 			"arccw_ur_mp5",
 			"arccw_mp5",
 			"m9k_mp5",
+			"weapon_ff_mp5a3",
 			"weapon_smg1"
 		},
 		weapon_p228 = {
@@ -160,6 +173,7 @@ local altrenativeWeapons = {
 			"arccw_ur_m1911",
 			"arccw_p228",
 			"m9k_hk45",
+			"weapon_ff_p228",
 			"weapon_pistol"
 		},
 		weapon_p90 = {
@@ -169,6 +183,7 @@ local altrenativeWeapons = {
 			"arccw_ur_mp5",
 			"arccw_p90",
 			"m9k_bizonp19",
+			"weapon_ff_p90",
 			"weapon_smg1"
 		},
 		weapon_scout = {
@@ -178,6 +193,7 @@ local altrenativeWeapons = {
 			"arccw_ud_mini14",
 			"arccw_scout",
 			"m9k_m24",
+			"weapon_ff_aug_a1",
 			"weapon_crossbow"
 		},
 		weapon_sg550 = {
@@ -187,6 +203,7 @@ local altrenativeWeapons = {
 			"arccw_ur_g3",
 			"arccw_sg550",
 			"m9k_sl8",
+			"weapon_ff_aug_a1",
 			"weapon_crossbow"
 		},
 		weapon_sg552 = {
@@ -196,6 +213,7 @@ local altrenativeWeapons = {
 			"arccw_ud_mini14",
 			"arccw_sg552",
 			"m9k_m16a4_acog",
+			"weapon_ff_sg552",
 			"weapon_ar2"
 		},
 		weapon_tmp = {
@@ -205,6 +223,7 @@ local altrenativeWeapons = {
 			"arccw_ud_uzi",
 			"arccw_tmp",
 			"m9k_mp9",
+			"weapon_ff_tmp",
 			"weapon_smg1"
 		},
 		weapon_ump45 = {
@@ -214,6 +233,7 @@ local altrenativeWeapons = {
 			"arccw_ur_mp5",
 			"arccw_ump45",
 			"m9k_ump45",
+			"weapon_ff_ump45",
 			"weapon_smg1"
 		},
 		weapon_usp = {
@@ -223,6 +243,7 @@ local altrenativeWeapons = {
 			"arccw_ur_329",
 			"arccw_usp",
 			"m9k_usp",
+			"weapon_ff_usp45",
 			"weapon_pistol"
 		},
 		weapon_xm1014 = {
@@ -232,6 +253,7 @@ local altrenativeWeapons = {
 			"arccw_ud_m1014",
 			"arccw_m1014",
 			"m9k_spas12",
+			"weapon_ff_m3super90",
 			"weapon_shotgun"
 		},
 		weapon_hegrenade = {
@@ -261,32 +283,32 @@ local altrenativeWeapons = {
 	},
 	Offsets = {
 		arccw_ur_deagle = {
-			Vector( -10, 0, 8 ),
-			Angle( 0, 0, 0 )
+			Vector(-10, 0, 8),
+			Angle(0, 0, 0)
 		},
 		arccw_ur_m1911 = {
-			Vector( -10, 0, 6 ),
-			Angle( 0, 0, 0 )
+			Vector(-10, 0, 6),
+			Angle(0, 0, 0)
 		},
 		weapon_crowbar = {
-			Vector( 0, 0, 10 ),
-			Angle( 90, 0, 0 )
+			Vector(0, 0, 10),
+			Angle(90, 0, 0)
 		},
 		arccw_ur_mp5 = {
-			Vector( 0, 0, 0 ),
-			Angle( 0, 0, 180 )
+			Vector(0, 0, 0),
+			Angle(0, 0, 180)
 		},
 		arccw_ud_m79 = {
-			Vector( 0, 0, 0 ),
-			Angle( -90, 0, 0 )
+			Vector(0, 0, 0),
+			Angle(-90, 0, 0)
 		},
 		arccw_ud_m16 = {
-			Vector( 0, 0, 10 ),
-			Angle( 30, 0, 0 )
+			Vector(0, 0, 10),
+			Angle(30, 0, 0)
 		},
 		arccw_ur_ak = {
-			Vector( -5, 0, 8 ),
-			Angle( 30, 0, 0 )
+			Vector(-5, 0, 8),
+			Angle(30, 0, 0)
 		}
 	}
 }
@@ -294,30 +316,26 @@ Jailbreak.AltrenativeWeapons = altrenativeWeapons
 do
 	local IsValidModel, PrecacheModel = util.IsValidModel, util.PrecacheModel
 	local GetStored = weapons.GetStored
-	function GM:PreGamemodeLoaded()
-		for className, alternatives in pairs( altrenativeWeapons.Classes ) do
-			avaliableWeapons[ #avaliableWeapons + 1 ] = className
-			local alternative = WeaponHandler( className, alternatives, altrenativeWeapons.Offsets ).Alternative
+	GM.PreGamemodeLoaded = function(self)
+		for className, alternatives in pairs(altrenativeWeapons.Classes) do
+			avaliableWeapons[#avaliableWeapons + 1] = className
+			local alternative = WeaponHandler(className, alternatives, altrenativeWeapons.Offsets).Alternative
 			if not alternative then
 				goto _continue_0
 			end
-
-			local weapon = GetStored( alternative )
+			local weapon = GetStored(alternative)
 			if not weapon then
 				goto _continue_0
 			end
-
 			weapon.DrawWeaponInfoBox = false
 			local viewModel = weapon.ViewModel
-			if viewModel and #viewModel ~= 0 and IsValidModel( viewModel ) then
-				PrecacheModel( viewModel )
+			if viewModel and #viewModel ~= 0 and IsValidModel(viewModel) then
+				PrecacheModel(viewModel)
 			end
-
 			local worldModel = weapon.WorldModel
-			if worldModel and #worldModel ~= 0 and IsValidModel( worldModel ) then
-				PrecacheModel( worldModel )
+			if worldModel and #worldModel ~= 0 and IsValidModel(worldModel) then
+				PrecacheModel(worldModel)
 			end
-
 			::_continue_0::
 		end
 	end
@@ -354,13 +372,11 @@ do
 		weapon_smokegrenade = 4,
 		weapon_c4 = 5
 	}
-
-	hook.Add( "Initialize", "Jailbreak::WeaponSlotsForCSS", function()
+	return hook.Add("Initialize", "Jailbreak::WeaponSlotsForCSS", function()
 		local _list_0 = weapons.GetList()
 		for _index_0 = 1, #_list_0 do
-			local swep = _list_0[ _index_0 ]
-			swep.Slot = slots[ swep.ClassName ] or swep.Slot or 0
+			local swep = _list_0[_index_0]
+			swep.Slot = slots[swep.ClassName] or swep.Slot or 0
 		end
-	end )
-
+	end)
 end
